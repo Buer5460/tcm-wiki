@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>古籍·智库 | 中医研习平台</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div id="app" v-cloak>
+        <header>
+            <div class="nav-content">
+                <div class="logo">古籍·智库</div>
+                <nav>
+                    <a @click="currentView='home'" :class="{active: currentView==='home'}">藏书阁</a>
+                    <a @click="currentView='forum'" :class="{active: currentView==='forum'}">杏林论坛</a>
+                    <a v-if="profile?.role === 'admin'" @click="currentView='admin'" style="color:#d4a373">
+                        <i class="fas fa-shield-alt"></i> 后台
+                    </a>
+                </nav>
+                <div class="user-panel">
+                    <div v-if="user">
+                        <span>Lv.{{ profile?.level }} {{ profile?.username }}</span>
+                        <button @click="signOut" class="btn-text">退出</button>
+                    </div>
+                    <button v-else @click="showAuthModal=true" class="btn-small">登录/注册</button>
+                </div>
+            </div>
+        </header>
+
+        <main>
+            <div v-if="currentView==='home'" class="fade-in">
+                <div class="header-box">
+                    <h2>典籍宝库 (支持 PDF/TXT)</h2>
+                    <label class="btn" v-if="user">
+                        <i class="fas fa-upload"></i> 上传书籍 (+20分)
+                        <input type="file" style="display:none" accept=".pdf,.txt" @change="handleUpload">
+                    </label>
+                </div>
+                <p v-if="uploadStatus" style="color:#bc4749">{{ uploadStatus }}</p>
+                <div class="grid">
+                    <div class="card" v-for="book in books" :key="book.id">
+                        <div class="cover">{{ book.title }}</div>
+                        <h3>{{ book.title }}</h3>
+                        <p>贡献者: {{ book.uploader_name }}</p>
+                        <a :href="book.file_url" target="_blank" class="btn full-width">下载阅读</a>
+                    </div>
+                </div>
+            </div>
+
+            <div v-if="currentView==='forum'" class="fade-in">
+                <div class="header-box">
+                    <h3>杏林论道</h3>
+                    <button v-if="user" class="btn" @click="showPostModal=true">发布新帖</button>
+                </div>
+                <div class="tabs">
+                    <span v-for="cat in categories" :class="{active: currentCat===cat}" @click="currentCat=cat">{{ cat }}</span>
+                </div>
+                <div class="list">
+                    <div class="item" v-for="post in filteredPosts" :key="post.id">
+                        <h4><span class="tag">{{ post.category }}</span> {{ post.title }}</h4>
+                        <span>{{ post.author_name }} • {{ post.reward_points }}分悬赏</span>
+                    </div>
+                </div>
+            </div>
+
+            <div v-if="currentView==='admin'" class="fade-in">
+                <h2>违规内容管理</h2>
+                <div class="item" v-for="post in posts" :key="post.id">
+                    <span>{{ post.title }}</span>
+                    <button class="btn-small danger" @click="deletePost(post.id)">删除</button>
+                </div>
+            </div>
+        </main>
+
+        <div class="modal" v-if="showAuthModal">
+            <div class="modal-box">
+                <h3>{{ isRegister ? '注册' : '登录' }}</h3>
+                <input v-if="isRegister" v-model="auth.username" placeholder="昵称">
+                <input v-model="auth.email" placeholder="邮箱">
+                <input type="password" v-model="auth.password" placeholder="密码">
+                <button class="btn full-width" @click="handleAuth">{{ isRegister ? '注册' : '登录' }}</button>
+                <p @click="isRegister=!isRegister" style="cursor:pointer; text-decoration:underline">{{ isRegister ? '去登录' : '去注册' }}</p>
+                <p style="color:red">{{ authMsg }}</p>
+                <button class="btn-text" @click="showAuthModal=false">关闭</button>
+            </div>
+        </div>
+
+        <div class="modal" v-if="showPostModal">
+            <div class="modal-box">
+                <h3>新帖发布</h3>
+                <select v-model="newPost.category" class="input">
+                    <option disabled value="">选择板块</option>
+                    <option v-for="cat in categories" :value="cat">{{ cat }}</option>
+                </select>
+                <input v-model="newPost.title" placeholder="标题" class="input">
+                <textarea v-model="newPost.content" placeholder="内容" class="input"></textarea>
+                <button class="btn full-width" @click="submitPost">发布 (+5分)</button>
+                <button class="btn-text" @click="showPostModal=false">取消</button>
+            </div>
+        </div>
+    </div>
+    <script type="module" src="logic.js"></script>
+</body>
+</html>
