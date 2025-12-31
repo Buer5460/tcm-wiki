@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>古籍·智库 | 中医研习平台</title>
+    <title>古籍·智库 | 研习版</title>
     <link rel="stylesheet" href="style.css">
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
     <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
@@ -15,10 +15,11 @@
             <div class="nav-content">
                 <div class="logo">古籍·智库</div>
                 <nav>
-                    <a @click="currentView='home'" :class="{active: currentView==='home'}">藏书阁</a>
-                    <a @click="currentView='forum'" :class="{active: currentView==='forum'}">杏林论坛</a>
-                    <a v-if="profile?.role === 'admin'" @click="currentView='admin'" style="color:#d4a373">
-                        <i class="fas fa-shield-alt"></i> 后台
+                    <a @click="changeView('home')" :class="{active: currentView==='home'}">藏书阁</a>
+                    <a @click="changeView('wiki')" :class="{active: currentView==='wiki'}">研习批注</a>
+                    <a @click="changeView('forum')" :class="{active: currentView==='forum'}">杏林论坛</a>
+                    <a v-if="profile?.role === 'admin'" @click="changeView('admin')" style="color:#d4a373">
+                        <i class="fas fa-shield-alt"></i> 衙门(后台)
                     </a>
                 </nav>
                 <div class="user-panel">
@@ -26,7 +27,7 @@
                         <span>Lv.{{ profile?.level }} {{ profile?.username }}</span>
                         <button @click="signOut" class="btn-text">退出</button>
                     </div>
-                    <button v-else @click="showAuthModal=true" class="btn-small">登录/注册</button>
+                    <button v-else @click="showAuthModal=true" class="btn-small">登录</button>
                 </div>
             </div>
         </header>
@@ -34,20 +35,55 @@
         <main>
             <div v-if="currentView==='home'" class="fade-in">
                 <div class="header-box">
-                    <h2>典籍宝库 (支持 PDF/TXT)</h2>
+                    <h2>典籍宝库</h2>
                     <label class="btn" v-if="user">
-                        <i class="fas fa-upload"></i> 上传书籍 (+20分)
+                        <i class="fas fa-upload"></i> 上传书籍
                         <input type="file" style="display:none" accept=".pdf,.txt" @change="handleUpload">
                     </label>
                 </div>
-                <p v-if="uploadStatus" style="color:#bc4749">{{ uploadStatus }}</p>
                 <div class="grid">
                     <div class="card" v-for="book in books" :key="book.id">
                         <div class="cover">{{ book.title }}</div>
                         <h3>{{ book.title }}</h3>
-                        <p>贡献者: {{ book.uploader_name }}</p>
-                        <a :href="book.file_url" target="_blank" class="btn full-width">下载阅读</a>
+                        <a :href="book.file_url" target="_blank" class="btn full-width" @click="logEvent('download_book', book.title)">下载</a>
                     </div>
+                </div>
+            </div>
+
+            <div v-if="currentView==='wiki'" class="fade-in wiki-layout">
+                <div class="paper-area">
+                    <h2 style="text-align:center">伤寒杂病论 · 太阳病篇</h2>
+                    <div class="classic-text">
+                        <p v-for="(sentence, idx) in demoText" :key="idx">
+                            <span class="sentence" 
+                                  :class="{active: currentSentenceId === idx}"
+                                  @click="selectSentence(idx)">
+                                {{ sentence }}
+                            </span>
+                            <i v-if="sentenceHasNote(idx)" class="fas fa-comment-dots note-indicator"></i>
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="sidebar" v-if="showSidebar">
+                    <div class="sidebar-header">
+                        <h3>第 {{ currentSentenceId + 1 }} 句 · 批注</h3>
+                        <button class="btn-text" @click="showSidebar=false">关闭</button>
+                    </div>
+                    <div class="anno-list">
+                        <div class="anno-item" v-for="anno in currentAnnotations" :key="anno.id">
+                            <div class="anno-user">{{ anno.user_name }} (Lv.{{ anno.level || '?' }})</div>
+                            <div class="anno-content">{{ anno.content }}</div>
+                        </div>
+                        <div v-if="currentAnnotations.length===0" style="color:#999; text-align:center; padding:20px;">暂无批注，来抢沙发</div>
+                    </div>
+                    <div class="add-anno" v-if="user">
+                        <textarea v-model="newAnnoContent" placeholder="输入您的见解..."></textarea>
+                        <button class="btn full-width" :disabled="isSubmitting" @click="submitAnnotation">
+                            {{ isSubmitting ? '提交中...' : '发表批注 (+2分)' }}
+                        </button>
+                    </div>
+                    <div v-else class="login-tip">请登录后参与研习</div>
                 </div>
             </div>
 
@@ -62,16 +98,46 @@
                 <div class="list">
                     <div class="item" v-for="post in filteredPosts" :key="post.id">
                         <h4><span class="tag">{{ post.category }}</span> {{ post.title }}</h4>
-                        <span>{{ post.author_name }} • {{ post.reward_points }}分悬赏</span>
+                        <span>{{ post.author_name }}</span>
                     </div>
                 </div>
             </div>
 
             <div v-if="currentView==='admin'" class="fade-in">
-                <h2>违规内容管理</h2>
-                <div class="item" v-for="post in posts" :key="post.id">
-                    <span>{{ post.title }}</span>
-                    <button class="btn-small danger" @click="deletePost(post.id)">删除</button>
+                <div class="tabs">
+                    <span :class="{active: adminTab==='users'}" @click="adminTab='users'">用户管理</span>
+                    <span :class="{active: adminTab==='data'}" @click="adminTab='data'">数据埋点</span>
+                </div>
+
+                <div v-if="adminTab==='users'">
+                    <table class="admin-table">
+                        <tr><th>用户名</th><th>邮箱</th><th>身份</th><th>操作</th></tr>
+                        <tr v-for="u in allUsers" :key="u.id">
+                            <td>{{ u.username }}</td>
+                            <td>{{ u.email }}</td>
+                            <td>
+                                <span class="tag" :style="{background: u.role==='admin'?'#bc4749':'#ccc'}">
+                                    {{ u.role==='admin'?'管理员':'书生' }}
+                                </span>
+                            </td>
+                            <td>
+                                <button class="btn-small" @click="toggleRole(u)">
+                                    {{ u.role==='admin'?'撤职':'提拔' }}
+                                </button>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div v-if="adminTab==='data'">
+                    <table class="admin-table">
+                        <tr><th>时间</th><th>行为</th><th>详情</th></tr>
+                        <tr v-for="ev in analyticsData" :key="ev.id">
+                            <td>{{ new Date(ev.created_at).toLocaleTimeString() }}</td>
+                            <td>{{ ev.event_type }}</td>
+                            <td>{{ ev.event_detail }}</td>
+                        </tr>
+                    </table>
                 </div>
             </div>
         </main>
@@ -82,9 +148,10 @@
                 <input v-if="isRegister" v-model="auth.username" placeholder="昵称">
                 <input v-model="auth.email" placeholder="邮箱">
                 <input type="password" v-model="auth.password" placeholder="密码">
-                <button class="btn full-width" @click="handleAuth">{{ isRegister ? '注册' : '登录' }}</button>
+                <button class="btn full-width" :disabled="isSubmitting" @click="handleAuth">
+                    {{ isSubmitting ? '处理中...' : (isRegister ? '注册' : '登录') }}
+                </button>
                 <p @click="isRegister=!isRegister" style="cursor:pointer; text-decoration:underline">{{ isRegister ? '去登录' : '去注册' }}</p>
-                <p style="color:red">{{ authMsg }}</p>
                 <button class="btn-text" @click="showAuthModal=false">关闭</button>
             </div>
         </div>
@@ -98,7 +165,9 @@
                 </select>
                 <input v-model="newPost.title" placeholder="标题" class="input">
                 <textarea v-model="newPost.content" placeholder="内容" class="input"></textarea>
-                <button class="btn full-width" @click="submitPost">发布 (+5分)</button>
+                <button class="btn full-width" :disabled="isSubmitting" @click="submitPost">
+                    {{ isSubmitting ? '发布中...' : '确认发布' }}
+                </button>
                 <button class="btn-text" @click="showPostModal=false">取消</button>
             </div>
         </div>
