@@ -1,46 +1,85 @@
-body { font-family: "Songti SC", serif; background: #f4f1e8; color: #1d2d44; margin: 0; }
+/* 全局基础 */
+body { font-family: "Songti SC", serif; background: #f4f1e8; color: #1d2d44; margin: 0; font-size: 16px; }
 [v-cloak] { display: none; }
-header { background: #1d2d44; color: #fff; padding: 15px; position: sticky; top: 0; z-index: 100; }
+
+/* 导航 */
+header { background: #1d2d44; color: #fff; padding: 10px 15px; position: sticky; top: 0; z-index: 100; }
 .nav-content { max-width: 900px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
-nav a { margin: 0 10px; cursor: pointer; color: #aaa; transition: 0.3s; }
-nav a.active { color: #d4a373; font-weight: bold; border-bottom: 2px solid #d4a373; }
+.logo { font-size: 1.2rem; font-weight: bold; }
+nav a { margin: 0 8px; cursor: pointer; color: #aaa; text-decoration: none; }
+nav a.active { color: #d4a373; border-bottom: 2px solid #d4a373; }
+.user-panel { font-size: 0.9rem; cursor: pointer; }
 
-main { max-width: 900px; margin: 20px auto; padding: 20px; background: #fff; min-height: 600px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+/* 主容器 */
+main { max-width: 900px; margin: 10px auto; padding: 15px; background: #fff; min-height: 80vh; border-radius: 4px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
 
-/* Wiki 研习布局 */
-.wiki-layout { display: flex; gap: 20px; position: relative; }
-.paper-area { flex: 1; padding-right: 20px; }
-.classic-text p { font-size: 1.2rem; line-height: 2; margin-bottom: 1.5rem; text-align: justify; }
-.sentence { cursor: pointer; padding: 2px 5px; border-radius: 4px; transition: 0.2s; }
-.sentence:hover { background: rgba(212, 163, 115, 0.2); }
-.sentence.active { background: #d4a373; color: #fff; }
-.note-indicator { font-size: 0.8rem; color: #bc4749; margin-left: 5px; vertical-align: super; }
+/* 组件样式 */
+.btn { background: #bc4749; color: #fff; padding: 6px 15px; border: none; border-radius: 4px; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+.btn-small { padding: 4px 8px; font-size: 0.8rem; background: #1d2d44; color: #fff; border: none; border-radius: 2px; }
+.btn-text { background: none; border: none; color: #888; }
+.full-width { width: 100%; display: block; box-sizing: border-box; text-align: center; margin-top: 5px; text-decoration: none; }
+.input { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ccc; box-sizing: border-box; border-radius: 4px; }
 
-.sidebar { width: 300px; background: #f9f9f9; padding: 15px; border-left: 4px solid #bc4749; position: sticky; top: 80px; height: fit-content; max-height: 80vh; overflow-y: auto; }
-.sidebar-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #ddd; padding-bottom: 10px; margin-bottom: 10px; }
-.anno-item { background: #fff; padding: 10px; margin-bottom: 10px; border-radius: 4px; border: 1px solid #eee; }
-.anno-user { font-size: 0.8rem; color: #666; font-weight: bold; margin-bottom: 4px; }
+/* 藏书阁 */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 15px; margin-top: 15px; }
+.card { border: 1px solid #eee; padding: 10px; text-align: center; }
+.cover { height: 100px; background: #1d2d44; color: #fff; display: flex; align-items: center; justify-content: center; margin-bottom: 5px; writing-mode: vertical-rl; }
 
-/* 管理表格 */
-.admin-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
-.admin-table th, .admin-table td { padding: 10px; border-bottom: 1px solid #eee; text-align: left; }
-.tag { padding: 2px 6px; border-radius: 4px; color: #fff; font-size: 0.8rem; }
+/* Wiki 研习 (关键响应式) */
+.wiki-layout { position: relative; }
+.classic-text p { font-size: 1.1rem; line-height: 1.8; margin-bottom: 1rem; text-align: justify; }
+.sentence { padding: 2px 0; border-bottom: 1px dashed transparent; }
+.sentence.active { background: #d4a373; color: #fff; border-radius: 2px; }
+.note-indicator { color: #bc4749; font-size: 0.7rem; vertical-align: super; margin-left: 2px; }
 
-/* 通用组件 */
-.btn { background: #bc4749; color: #fff; padding: 8px 15px; border: none; border-radius: 4px; cursor: pointer; }
-.btn:disabled { background: #ccc; cursor: not-allowed; }
-.btn-small { background: transparent; border: 1px solid #aaa; color: #1d2d44; padding: 4px 8px; cursor: pointer; border-radius: 4px; }
-.btn-text { background: none; border: none; color: #999; cursor: pointer; text-decoration: underline; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 15px; margin-top: 20px; }
-.card { border: 1px solid #eee; padding: 15px; text-align: center; transition: 0.3s; }
-.card:hover { transform: translateY(-3px); border-color: #bc4749; }
-.cover { height: 120px; background: #1d2d44; color: #fff; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; font-size: 1.2rem; writing-mode: vertical-rl; }
-.full-width { width: 100%; display: block; box-sizing: border-box; }
-.tabs { border-bottom: 2px solid #eee; margin-bottom: 15px; }
-.tabs span { display: inline-block; padding: 8px 15px; cursor: pointer; }
-.tabs span.active { background: #1d2d44; color: #fff; }
-.item { padding: 15px 0; border-bottom: 1px solid #eee; }
-.modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center; z-index: 200; }
-.modal-box { background: #fff; padding: 25px; width: 320px; border-radius: 8px; }
-.input { width: 100%; margin-bottom: 10px; padding: 10px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
-textarea.input { height: 100px; font-family: inherit; }
+/* PC端默认侧边栏 */
+.sidebar { width: 300px; background: #fdfbf7; border-left: 4px solid #bc4749; padding: 15px; position: absolute; right: 0; top: 0; min-height: 100%; display: none; }
+.sidebar.show { display: block; }
+
+/* 批注样式 */
+.anno-item { border-bottom: 1px solid #eee; padding: 10px 0; }
+.anno-top { display: flex; justify-content: space-between; font-size: 0.8rem; color: #888; margin-bottom: 5px; }
+.anno-reply-btn { color: #1d2d44; cursor: pointer; text-decoration: underline; }
+.sub-replies { margin-top: 8px; background: #eee; padding: 5px; font-size: 0.9rem; border-radius: 4px; }
+.mini-input { width: 70%; padding: 4px; margin-top: 5px; }
+
+/* 论坛 */
+.tabs-scroll { overflow-x: auto; white-space: nowrap; padding-bottom: 5px; border-bottom: 1px solid #eee; margin-bottom: 10px; }
+.tabs-scroll span { display: inline-block; padding: 5px 15px; }
+.tabs-scroll span.active { color: #bc4749; font-weight: bold; }
+.item { padding: 10px 0; border-bottom: 1px solid #eee; }
+.tag { background: #1d2d44; color: #fff; font-size: 0.7rem; padding: 1px 4px; border-radius: 2px; margin-right: 5px; }
+.post-info { font-size: 0.8rem; color: #999; margin-top: 4px; }
+
+/* 弹窗 */
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center; z-index: 200; }
+.modal-box { background: #fff; padding: 20px; width: 85%; max-width: 320px; border-radius: 8px; }
+
+/* --- 手机端适配 (Media Query) --- */
+@media (max-width: 768px) {
+    /* 调整 Wiki 布局为全屏阅读，侧边栏变底部弹窗 */
+    .wiki-layout { display: block; }
+    .sidebar { 
+        position: fixed; 
+        bottom: 0; 
+        left: 0; 
+        right: 0; 
+        top: auto; /* 取消顶部固定 */
+        width: 100%; 
+        height: 60vh; /* 占屏幕60% */
+        border-left: none; 
+        border-top: 4px solid #bc4749;
+        box-shadow: 0 -2px 10px rgba(0,0,0,0.2);
+        z-index: 150;
+        overflow-y: auto;
+        box-sizing: border-box;
+    }
+    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 140; }
+    
+    .mobile-hide { display: none; } /* 隐藏部分文字 */
+    .grid { grid-template-columns: repeat(2, 1fr); } /* 手机一行两个 */
+    
+    /* 表格滚动 */
+    .table-scroll { overflow-x: auto; }
+    .admin-table { width: 100%; min-width: 400px; }
+}

@@ -2,8 +2,8 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>古籍·智库 | 研习版</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>古籍·智库 | 修复版</title>
     <link rel="stylesheet" href="style.css">
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
     <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
@@ -15,19 +15,16 @@
             <div class="nav-content">
                 <div class="logo">古籍·智库</div>
                 <nav>
-                    <a @click="changeView('home')" :class="{active: currentView==='home'}">藏书阁</a>
-                    <a @click="changeView('wiki')" :class="{active: currentView==='wiki'}">研习批注</a>
-                    <a @click="changeView('forum')" :class="{active: currentView==='forum'}">杏林论坛</a>
+                    <a @click="changeView('home')" :class="{active: currentView==='home'}">藏书</a>
+                    <a @click="changeView('wiki')" :class="{active: currentView==='wiki'}">研习</a>
+                    <a @click="changeView('forum')" :class="{active: currentView==='forum'}">论坛</a>
                     <a v-if="profile?.role === 'admin'" @click="changeView('admin')" style="color:#d4a373">
-                        <i class="fas fa-shield-alt"></i> 衙门(后台)
+                        <i class="fas fa-shield-alt"></i>
                     </a>
                 </nav>
                 <div class="user-panel">
-                    <div v-if="user">
-                        <span>Lv.{{ profile?.level }} {{ profile?.username }}</span>
-                        <button @click="signOut" class="btn-text">退出</button>
-                    </div>
-                    <button v-else @click="showAuthModal=true" class="btn-small">登录</button>
+                    <span v-if="user" class="user-name" @click="signOut">{{ profile?.username }} <i class="fas fa-sign-out-alt"></i></span>
+                    <span v-else @click="showAuthModal=true">登录</span>
                 </div>
             </div>
         </header>
@@ -37,22 +34,23 @@
                 <div class="header-box">
                     <h2>典籍宝库</h2>
                     <label class="btn" v-if="user">
-                        <i class="fas fa-upload"></i> 上传书籍
+                        <i class="fas fa-upload"></i> <span class="mobile-hide">上传书籍</span>
                         <input type="file" style="display:none" accept=".pdf,.txt" @change="handleUpload">
                     </label>
                 </div>
+                <div class="upload-tip" v-if="uploadStatus">{{ uploadStatus }}</div>
                 <div class="grid">
                     <div class="card" v-for="book in books" :key="book.id">
-                        <div class="cover">{{ book.title }}</div>
+                        <div class="cover">{{ book.title.substring(0,6) }}</div>
                         <h3>{{ book.title }}</h3>
-                        <a :href="book.file_url" target="_blank" class="btn full-width" @click="logEvent('download_book', book.title)">下载</a>
+                        <a :href="book.file_url" target="_blank" class="btn full-width" @click="logEvent('download', book.title)">下载</a>
                     </div>
                 </div>
             </div>
 
             <div v-if="currentView==='wiki'" class="fade-in wiki-layout">
                 <div class="paper-area">
-                    <h2 style="text-align:center">伤寒杂病论 · 太阳病篇</h2>
+                    <h2 style="text-align:center; font-size:1.2rem;">伤寒杂病论 · 太阳病篇</h2>
                     <div class="classic-text">
                         <p v-for="(sentence, idx) in demoText" :key="idx">
                             <span class="sentence" 
@@ -65,75 +63,79 @@
                     </div>
                 </div>
                 
-                <div class="sidebar" v-if="showSidebar">
+                <div class="sidebar" :class="{show: showSidebar}">
                     <div class="sidebar-header">
-                        <h3>第 {{ currentSentenceId + 1 }} 句 · 批注</h3>
-                        <button class="btn-text" @click="showSidebar=false">关闭</button>
+                        <h3>批注 (第{{ currentSentenceId + 1 }}句)</h3>
+                        <button class="btn-text" @click="showSidebar=false">✕</button>
                     </div>
+                    
                     <div class="anno-list">
                         <div class="anno-item" v-for="anno in currentAnnotations" :key="anno.id">
-                            <div class="anno-user">{{ anno.user_name }} (Lv.{{ anno.level || '?' }})</div>
+                            <div class="anno-top">
+                                <span class="anno-user">{{ anno.user_name }}</span>
+                                <span class="anno-reply-btn" @click="replyTo(anno)">回复</span>
+                            </div>
                             <div class="anno-content">{{ anno.content }}</div>
+                            
+                            <div class="sub-replies" v-if="anno.replies && anno.replies.length > 0">
+                                <div class="sub-item" v-for="sub in anno.replies">
+                                    <span style="color:#bc4749">{{ sub.user_name }}:</span> {{ sub.content }}
+                                </div>
+                            </div>
+
+                            <div class="reply-box" v-if="replyTargetId === anno.id">
+                                <input v-model="replyContent" placeholder="回复一句..." class="mini-input">
+                                <button class="btn-small" @click="submitReply(anno.id)">发送</button>
+                            </div>
                         </div>
-                        <div v-if="currentAnnotations.length===0" style="color:#999; text-align:center; padding:20px;">暂无批注，来抢沙发</div>
+                        <div v-if="currentAnnotations.length===0" style="padding:20px; text-align:center; color:#999">暂无批注</div>
                     </div>
+
                     <div class="add-anno" v-if="user">
-                        <textarea v-model="newAnnoContent" placeholder="输入您的见解..."></textarea>
+                        <textarea v-model="newAnnoContent" placeholder="发表您的主见解..."></textarea>
                         <button class="btn full-width" :disabled="isSubmitting" @click="submitAnnotation">
-                            {{ isSubmitting ? '提交中...' : '发表批注 (+2分)' }}
+                            {{ isSubmitting ? '提交中...' : '发表批注' }}
                         </button>
                     </div>
-                    <div v-else class="login-tip">请登录后参与研习</div>
+                    <div v-else class="login-tip" @click="showAuthModal=true">登录参与研习</div>
                 </div>
+                <div class="overlay" v-if="showSidebar" @click="showSidebar=false"></div>
             </div>
 
             <div v-if="currentView==='forum'" class="fade-in">
                 <div class="header-box">
                     <h3>杏林论道</h3>
-                    <button v-if="user" class="btn" @click="showPostModal=true">发布新帖</button>
+                    <button v-if="user" class="btn" @click="showPostModal=true"><i class="fas fa-plus"></i></button>
                 </div>
-                <div class="tabs">
+                <div class="tabs-scroll">
                     <span v-for="cat in categories" :class="{active: currentCat===cat}" @click="currentCat=cat">{{ cat }}</span>
                 </div>
                 <div class="list">
                     <div class="item" v-for="post in filteredPosts" :key="post.id">
-                        <h4><span class="tag">{{ post.category }}</span> {{ post.title }}</h4>
-                        <span>{{ post.author_name }}</span>
+                        <div class="post-title"><span class="tag">{{ post.category }}</span> {{ post.title }}</div>
+                        <div class="post-info">{{ post.author_name }}</div>
                     </div>
                 </div>
             </div>
 
             <div v-if="currentView==='admin'" class="fade-in">
+                <h3 style="margin-bottom:10px;">后台管理</h3>
                 <div class="tabs">
-                    <span :class="{active: adminTab==='users'}" @click="adminTab='users'">用户管理</span>
-                    <span :class="{active: adminTab==='data'}" @click="adminTab='data'">数据埋点</span>
+                    <span :class="{active: adminTab==='users'}" @click="adminTab='users'">用户</span>
+                    <span :class="{active: adminTab==='data'}" @click="adminTab='data'">数据</span>
                 </div>
-
-                <div v-if="adminTab==='users'">
+                <div v-if="adminTab==='users'" class="table-scroll">
                     <table class="admin-table">
-                        <tr><th>用户名</th><th>邮箱</th><th>身份</th><th>操作</th></tr>
-                        <tr v-for="u in allUsers" :key="u.id">
+                        <tr v-for="u in allUsers">
                             <td>{{ u.username }}</td>
-                            <td>{{ u.email }}</td>
-                            <td>
-                                <span class="tag" :style="{background: u.role==='admin'?'#bc4749':'#ccc'}">
-                                    {{ u.role==='admin'?'管理员':'书生' }}
-                                </span>
-                            </td>
-                            <td>
-                                <button class="btn-small" @click="toggleRole(u)">
-                                    {{ u.role==='admin'?'撤职':'提拔' }}
-                                </button>
-                            </td>
+                            <td>{{ u.role }}</td>
+                            <td><button @click="toggleRole(u)">变更为{{ u.role==='admin'?'用户':'管理' }}</button></td>
                         </tr>
                     </table>
                 </div>
-
-                <div v-if="adminTab==='data'">
+                <div v-if="adminTab==='data'" class="table-scroll">
                     <table class="admin-table">
-                        <tr><th>时间</th><th>行为</th><th>详情</th></tr>
-                        <tr v-for="ev in analyticsData" :key="ev.id">
-                            <td>{{ new Date(ev.created_at).toLocaleTimeString() }}</td>
+                        <tr v-for="ev in analyticsData">
                             <td>{{ ev.event_type }}</td>
                             <td>{{ ev.event_detail }}</td>
                         </tr>
@@ -145,30 +147,25 @@
         <div class="modal" v-if="showAuthModal">
             <div class="modal-box">
                 <h3>{{ isRegister ? '注册' : '登录' }}</h3>
-                <input v-if="isRegister" v-model="auth.username" placeholder="昵称">
-                <input v-model="auth.email" placeholder="邮箱">
-                <input type="password" v-model="auth.password" placeholder="密码">
-                <button class="btn full-width" :disabled="isSubmitting" @click="handleAuth">
-                    {{ isSubmitting ? '处理中...' : (isRegister ? '注册' : '登录') }}
-                </button>
-                <p @click="isRegister=!isRegister" style="cursor:pointer; text-decoration:underline">{{ isRegister ? '去登录' : '去注册' }}</p>
-                <button class="btn-text" @click="showAuthModal=false">关闭</button>
+                <input v-if="isRegister" v-model="auth.username" placeholder="昵称" class="input">
+                <input v-model="auth.email" placeholder="邮箱" class="input">
+                <input type="password" v-model="auth.password" placeholder="密码" class="input">
+                <button class="btn full-width" @click="handleAuth">{{ isRegister ? '注册' : '登录' }}</button>
+                <p @click="isRegister=!isRegister" style="text-align:center; margin-top:10px;">切换</p>
+                <button class="btn-text full-width" @click="showAuthModal=false">关闭</button>
             </div>
         </div>
 
         <div class="modal" v-if="showPostModal">
             <div class="modal-box">
-                <h3>新帖发布</h3>
+                <h3>发帖</h3>
                 <select v-model="newPost.category" class="input">
-                    <option disabled value="">选择板块</option>
                     <option v-for="cat in categories" :value="cat">{{ cat }}</option>
                 </select>
                 <input v-model="newPost.title" placeholder="标题" class="input">
-                <textarea v-model="newPost.content" placeholder="内容" class="input"></textarea>
-                <button class="btn full-width" :disabled="isSubmitting" @click="submitPost">
-                    {{ isSubmitting ? '发布中...' : '确认发布' }}
-                </button>
-                <button class="btn-text" @click="showPostModal=false">取消</button>
+                <textarea v-model="newPost.content" placeholder="内容" class="input" style="height:100px"></textarea>
+                <button class="btn full-width" :disabled="isSubmitting" @click="submitPost">发布</button>
+                <button class="btn-text full-width" @click="showPostModal=false">取消</button>
             </div>
         </div>
     </div>
